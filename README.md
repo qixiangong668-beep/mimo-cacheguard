@@ -11,19 +11,26 @@
 
 ## 快速启动
 
-```bash
-# 1. 安装依赖
-pip install -r requirements.txt
+### 方式一：本地直接运行（推荐，无需 Docker）
 
-# 2. 配置 API Key
+```bash
+pip install -r requirements.txt
 cp .env.example .env
 # 编辑 .env，填入 MIMO_API_KEY=你的密钥
 
-# 3. 启动 MCP Server
-python -m src.mcp_server
+python -m src.mcp_server         # 启动 MCP Server (端口 9100)
+streamlit run src/dashboard/app.py  # 启动看板 (另开终端，端口 8501)
+```
 
-# 4. 启动看板（另开终端）
-streamlit run src/dashboard/app.py
+### 方式二：Docker 一键部署
+
+```bash
+cp .env.example .env
+# 编辑 .env，填入 MIMO_API_KEY=你的密钥
+
+docker compose up --build -d
+# MCP Server: http://localhost:9100/sse
+# Dashboard:  http://localhost:8501
 ```
 
 ## 在 Cline 中配置
