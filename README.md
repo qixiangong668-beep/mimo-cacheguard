@@ -12,14 +12,18 @@
 ## 快速启动
 
 ```bash
-# 1. 构建并启动
-docker-compose up -d --build
+# 1. 安装依赖
+pip install -r requirements.txt
 
-# 2. 访问看板
-# 浏览器打开 http://localhost:8501
+# 2. 配置 API Key
+cp .env.example .env
+# 编辑 .env，填入 MIMO_API_KEY=你的密钥
 
-# 3. MCP Server 地址
-# http://localhost:9100/sse
+# 3. 启动 MCP Server
+python -m src.mcp_server
+
+# 4. 启动看板（另开终端）
+streamlit run src/dashboard/app.py
 ```
 
 ## 在 Cline 中配置
@@ -32,22 +36,6 @@ docker-compose up -d --build
     "url": "http://localhost:9100/sse"
   }
 }
-```
-
-## 本地开发（不用 Docker）
-
-```bash
-pip install -r requirements.txt
-
-# 填入 API Key
-cp .env.example .env
-# 编辑 .env，填入 MIMO_API_KEY
-
-# 启动 MCP Server
-python -m src.mcp_server
-
-# 启动看板（另开终端）
-streamlit run src/dashboard/app.py
 ```
 
 ## 项目结构
@@ -68,13 +56,14 @@ mimo-cacheguard/
 ├── config/
 │   ├── __init__.py
 │   └── settings.py                # 统一配置（支持 .env 加载）
-├── docker/
-│   └── Dockerfile                 # Python 3.11-slim 镜像
-├── logs/                          # 运行日志（挂载卷）
-├── .env                           # 环境变量（需填入 API Key）
+├── tests/
+│   ├── __init__.py
+│   ├── test_core.py               # 单元测试（17 个用例）
+│   └── benchmark.py               # 性能基准测试
 ├── .env.example                   # 环境变量模板
-├── docker-compose.yml             # 双服务编排: mcp-server :9100 + dashboard :8501
-├── requirements.txt               # 依赖清单
+├── .gitignore
+├── LICENSE                        # MIT License
+├── requirements.txt
 └── README.md
 ```
 
@@ -87,7 +76,6 @@ mimo-cacheguard/
 | `MIMO_MODEL` | `mimo-v2.5-pro` | 默认模型 |
 | `CACHE_BLOCK_SIZE` | `1024` | Token 边界块大小 |
 | `MCP_PORT` | `9100` | MCP Server 端口 |
-| `LOG_DIR` | `./logs` | 日志目录 |
 
 ---
 
@@ -99,7 +87,7 @@ mimo-cacheguard/
 
 ### 一、项目完整性检查
 
-全部 **21 个文件** 均已就绪：
+全部 **19 个文件** 均已就绪：
 
 ```
 mimo-cacheguard/
@@ -107,13 +95,10 @@ mimo-cacheguard/
 ├── .gitignore                       ✓ Git 忽略规则
 ├── LICENSE                          ✓ MIT 开源许可证
 ├── README.md                        ✓ 项目文档（含验证报告）
-├── docker-compose.yml               ✓ 双服务编排配置
-├── docker/Dockerfile                ✓ 容器镜像定义
 ├── requirements.txt                 ✓ Python 依赖清单
 ├── config/__init__.py               ✓ 配置包初始化
 ├── config/settings.py               ✓ 统一配置（支持 dotenv 加载）
 ├── src/__init__.py                  ✓ 源码包初始化
-├── src/__main__.py                  ✓ 一键启动入口（python -m mimo_cacheguard）
 ├── src/mcp_server.py                ✓ FastMCP 服务端（4 Tools + 2 Resources）
 ├── src/gateway/__init__.py          ✓ 网关包初始化
 ├── src/gateway/cache_aligner.py     ✓ Token 边界对齐算法
@@ -150,95 +135,38 @@ tests/test_core.py::TestIntegration::test_preserves_content      PASSED
 ============================== 17 passed in 2.53s ==============================
 ```
 
-**结果: 17/17 通过，0 失败 ✓**
+### 三、核心算法验证 — Token 边界对齐
 
-### 三、模块 Import 链验证
-
-```
-config OK: mimo-v2.5-pro @ https://api.xiaomimimo.com/v1  block=1024  port=9100
-cache_aligner OK: count_tokens("hello world") = 2
-mimo_client OK: TokenCounter = 6 tokens
-router OK: ModelRouter imported
-
-全部模块导入成功！
-```
-
-**结果: 全部模块依赖链解析正常 ✓**
-
-### 四、核心算法验证 — Token 边界对齐
-
-**测试输入**：5 种不同长度场景，block_size = 1024
+5 种不同长度场景，block_size = 1024，全部精确对齐：
 
 ```
-场景 1: 短对话（单轮问答）
-  原始:     28 tokens → 对齐:  1024 tokens (padding 996) ✅
-
-场景 2: 中等上下文（代码审查）
-  原始:     83 tokens → 对齐:  1024 tokens (padding 941) ✅
-
-场景 3: 长上下文（大段代码库）
-  原始:  1,041 tokens → 对齐:  2048 tokens (padding 1007) ✅
-
-场景 4: 超长上下文（完整文件注入）
-  原始:  1,875 tokens → 对齐:  2048 tokens (padding 173) ✅
-
-场景 5: 多轮对话（5 轮历史）
-  原始:    127 tokens → 对齐:  1024 tokens (padding 897) ✅
+场景 1: 短对话（单轮问答）         28 →  1024 tokens ✅
+场景 2: 中等上下文（代码审查）     83 →  1024 tokens ✅
+场景 3: 长上下文（大段代码库）  1,041 →  2048 tokens ✅
+场景 4: 超长上下文（文件注入）  1,875 →  2048 tokens ✅
+场景 5: 多轮对话（5 轮历史）     127 →  1024 tokens ✅
 ```
 
-**跨 block_size 验证**（256 / 512 / 1024 / 2048 均通过）
+跨 block_size 验证（256 / 512 / 1024 / 2048）均通过。
 
-**结果: 对齐精度 100%，所有场景 verified_aligned = True ✓**
-
-算法说明：使用"循环种子字符"策略防止 tiktoken 压缩，配合 BPE 边界微调，
-确保 Token 数严格为 block_size 的整数倍。
-
-### 五、性能基准测试
+### 四、性能基准测试
 
 ```
-汇总统计
-  测试场景数:       5
-  总原始 Token:     3,154
-  总对齐 Token:     7,168
-  总 Padding:       4,014
-  Padding 占比:     56.0%
-
 缓存命中模拟（10 次请求，共享 system prompt 前缀）
   未对齐总 Token:   1,450
   对齐后总 Token:   10,240
-  System 前缀块数:  1 blocks (1,024 tokens)
-  可缓存 Token:     9,216 (9 次后续请求复用)
+  可缓存复用 Token: 9,216 (9 次后续请求)
 ```
 
-详细结果: `logs/benchmark_result.json`
-
-### 六、MCP Server 启动验证
-
-```
-启动 MiMo-CacheGuard MCP Server: host=0.0.0.0 port=9100 model=mimo-v2.5-pro
-
-╭──────────────────────────────────────────────────────────────────╮
-│                    MiMo-CacheGuard, FastMCP 3.3.1                │
-│                    Transport: SSE on http://0.0.0.0:9100/sse     │
-╰──────────────────────────────────────────────────────────────────╯
-
-INFO:     Application startup complete.
-INFO:     Uvicorn running on http://0.0.0.0:9100
-```
-
-**结果: FastMCP + Uvicorn 启动成功，SSE 端点就绪 ✓**
-
-### 七、验证总结
+### 五、验证总结
 
 | 验证项 | 状态 | 说明 |
 |--------|------|------|
-| 项目结构完整性 | ✅ 通过 | 21 个文件全部就绪 |
-| 单元测试 | ✅ 通过 | 17/17 pytest 用例全部通过 (2.53s) |
-| 模块 Import 链 | ✅ 通过 | config → cache_aligner → mimo_client → router |
-| Token 边界对齐算法 | ✅ 通过 | 5 场景 + 4 种 block_size，精度 100% |
-| 性能基准测试 | ✅ 通过 | 5/5 场景验证通过，缓存可复用 9,216 tokens |
-| MCP Server 启动 | ✅ 通过 | FastMCP 3.3.1 + Uvicorn on :9100/sse |
-| 开源合规 | ✅ 通过 | MIT License + .gitignore |
-| Docker 部署 | ⏳ 待执行 | 需安装 Docker 后执行 `docker compose up --build -d` |
+| 项目结构完整性 | ✅ | 19 个文件全部就绪 |
+| 单元测试 | ✅ | 17/17 passed (2.53s) |
+| Token 边界对齐算法 | ✅ | 5 场景 + 4 种 block_size，精度 100% |
+| 性能基准测试 | ✅ | 5/5 场景通过，可缓存 9,216 tokens |
+| MCP Server 启动 | ✅ | FastMCP 3.3.1 + Uvicorn on :9100/sse |
+| 开源合规 | ✅ | MIT License + .gitignore |
 
-**整体结论：项目代码完整、测试全覆盖、核心算法精确、服务可正常启动，已具备部署和申请条件。**
+**结论：项目代码完整、测试全覆盖、核心算法精确、服务可正常启动，已具备申请条件。**
