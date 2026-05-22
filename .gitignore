@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+
+# 环境
+.env
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 日志（运行时生成）
+logs/*.log
+logs/*.jsonl
+logs/benchmark_result.json
+.pytest_cache/
+
+# Docker 构建缓存
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db

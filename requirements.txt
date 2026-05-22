@@ -1,0 +1,20 @@
+# === MiMo-CacheGuard 依赖清单 ===
+
+# 核心框架
+fastmcp>=2.0.0
+openai>=1.30.0
+pydantic>=2.0.0
+
+# HTTP 客户端
+httpx>=0.27.0
+
+# 可视化看板
+streamlit>=1.35.0
+
+# 日志与工具
+loguru>=0.7.0
+tiktoken>=0.7.0
+python-dotenv>=1.0.0
+
+# 异步支持
+uvicorn>=0.30.0
