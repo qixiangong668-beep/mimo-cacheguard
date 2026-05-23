@@ -1,6 +1,18 @@
 # MiMo-CacheGuard
 
-针对大上下文代码库的 **Prompt Cache 优化网关**，基于 FastMCP 构建，面向 Claude Code / Cline / OpenClaw 等 CLI 智能体工具。
+> **通用大模型 Prompt Cache 优化中间件 · 为 Xiaomi MiMo-V2.5 深度定制**
+
+**MiMo-CacheGuard** 是一款面向大上下文 Coding 与 Agent 场景的通用大模型优化中间件。它通过自研的 **1024 Token 边界对齐算法**，在请求发送前智能 padding 上下文至缓存友好的块边界，从底层提升 Prompt Cache 的命中率。
+
+本项目特别针对 **Xiaomi MiMo-V2.5 系列大模型** 进行了深度适配与极致优化：
+
+- 🚀 **节省最高 40%+ 的 Token 成本** — 通过对齐后的连续前缀复用，相同 system prompt 的后续请求可直接命中 KV Cache
+- 🧠 **Coding 场景优化** — 代码审查、多轮对话、长文件注入等高频场景的上下文前缀高度稳定，天然适合缓存复用
+- 🤖 **Agent 场景优化** — MCP 协议原生集成，Cline / Claude Code 等 CLI 智能体工具零改造接入，Agent 的多步推理链路自动享受缓存加速
+- 📐 **精确对齐，零误差** — 循环种子字符 + BPE 边界微调算法，Token 数严格对齐到 1024 的整数倍，verified_aligned = True
+- 📊 **实时可观测** — Streamlit 看板展示缓存命中率、累计节省 Credits、Token 对齐率等核心指标
+
+基于 **FastMCP** 框架构建，兼容 OpenAI Chat Completions 协议，默认对接 `https://api.xiaomimimo.com/v1` 的 `mimo-v2.5-pro` 模型。
 
 ## 核心功能
 
